@@ -24,12 +24,13 @@ textarea{height:45vh}
 <script>
 const $=id=>document.getElementById(id);let msgs=[];
 const H=/^(\d{4}年\d{1,2}月\d{1,2}日 \d{1,2}:\d{2}):([^:]*):(.*)$/;
+const H2=/^(\d{4}年\d{1,2}月\d{1,2}日 \d{1,2}:\d{2})\s+(\S+)(?:\s+(.*))?$/;
 $('f').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
  msgs=[];
- for(const l of (await file.text()).replace(/^\uFEFF/,'').split(/\r?\n/)){
-  const m=l.match(H);
-  if(m)msgs.push({d:m[1],n:m[2].trim(),b:m[3]});else if(msgs.length)msgs[msgs.length-1].b+='\n'+l;
+ for(const l of (await file.text()).replace(/^\uFEFF/,'').split(/\r\n?|\n/)){
+  const m=l.match(H)||l.match(H2);
+  if(m)msgs.push({n:m[2].trim(),t:l});else if(msgs.length)msgs[msgs.length-1].t+='\n'+l;
  }
  const count=new Map();msgs.forEach(m=>count.set(m.n,(count.get(m.n)||0)+1));
  $('s').replaceChildren(...[...count].sort((a,b)=>b[1]-a[1]).map(([n,c])=>new Option(n+'（'+c+'件）',n)));
@@ -37,7 +38,7 @@ $('f').onchange=async e=>{
 };
 function show(){
  const r=msgs.filter(m=>m.n===$('s').value);
- $('o').value=r.map(m=>m.d+':'+m.n+':'+m.b.trimEnd()).join('\n');
+ $('o').value=r.map(m=>m.t.trimEnd()).join('\n');
  $('c').textContent=msgs.length?r.length+'件':'発言が見つかりませんでした。形式を確認してください。';
  $('d').disabled=!r.length;
 }
