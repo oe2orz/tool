@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>発言抜き出しツール</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef0fb;--card:#fff;--ink:#242544;--line:#d5d8f0;--main:#5446c7;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#17182c;--card:#222440;--ink:#eeefff;--line:#3b3e66;--main:#b4abff;--on:#17182c}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:560px;padding:24px 16px;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-serif;line-height:1.7}
+h1{font-size:1.4rem;margin:0 0 12px;background:var(--main);color:var(--on);padding:12px 20px;border-radius:24px 24px 24px 4px;width:fit-content}
+p{margin:12px 4px}
+input,select,textarea,button{font:inherit;font-size:16px;color:var(--ink)}
+input[type=file],select,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:6px 0}
+input[type=file]{border:2px dashed var(--main)}
+input::file-selector-button,button{background:var(--main);color:var(--on);border:0;border-radius:999px;padding:8px 20px;cursor:pointer}
+button{margin:6px 6px 0 0}
+button:disabled{opacity:.4}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+textarea{height:45vh}
+</style></head>
+<body><h1>発言抜き出しツール</h1>
+<p>BANDのトーク履歴（.txt）を選んで、名前を選んでください。ファイルはこの端末の中だけで処理されます。</p>
+<input type="file" id="f" accept=".txt"><br><select id="s"></select> <button id="d" disabled>保存する</button>
+<p id="c"></p><textarea id="o" readonly></textarea>
+<script>
+const $=id=>document.getElementById(id);let msgs=[];
+const H=/^(\d{4}年\d{1,2}月\d{1,2}日 \d{1,2}:\d{2}):([^:]*):(.*)$/;
+$('f').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ msgs=[];
+ for(const l of (await file.text()).replace(/^\uFEFF/,'').split(/\r?\n/)){
+  const m=l.match(H);
+  if(m)msgs.push({d:m[1],n:m[2].trim(),b:m[3]});else if(msgs.length)msgs[msgs.length-1].b+='\n'+l;
+ }
+ const count=new Map();msgs.forEach(m=>count.set(m.n,(count.get(m.n)||0)+1));
+ $('s').replaceChildren(...[...count].sort((a,b)=>b[1]-a[1]).map(([n,c])=>new Option(n+'（'+c+'件）',n)));
+ show();
+};
+function show(){
+ const r=msgs.filter(m=>m.n===$('s').value);
+ $('o').value=r.map(m=>m.d+':'+m.n+':'+m.b.trimEnd()).join('\n');
+ $('c').textContent=msgs.length?r.length+'件':'発言が見つかりませんでした。形式を確認してください。';
+ $('d').disabled=!r.length;
+}
+$('s').onchange=show;
+$('d').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob(['\uFEFF'+$('o').value],{type:'text/plain'}));
+ a.download=$('s').value.replace(/[\\/:*?"<>|]/g,'_')+'_発言抜粋.txt';a.click();
+};
+</script></body></html>
